@@ -1,0 +1,54 @@
+id: seaweedfs-s3-detect
+
+info:
+  name: SeaweedFS S3 Gateway - Detect
+  author: the29a
+  severity: info
+  description: |
+    Detects an S3-compatible endpoint consistent with the SeaweedFS S3 Gateway
+    (default port 8333). The S3 API is AWS-compatible, so on its own this
+    fingerprint confirms an S3 gateway rather than SeaweedFS specifically —
+    attribute to SeaweedFS by combining the default port with the other
+    SeaweedFS component templates (master/volume/filer). If anonymous access is
+    enabled, the bucket-listing matcher indicates an unauthenticated exposure.
+  reference:
+    - https://github.com/seaweedfs/seaweedfs/wiki/Amazon-S3-API
+  metadata:
+    max-request: 1
+    vendor: seaweedfs
+    product: seaweedfs
+  tags: seaweedfs,s3,detect,tech
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+      - "https://{{Hostname}}"
+    matchers-condition: or
+    matchers:
+      # Anonymous access enabled -> bucket listing
+      - type: word
+        name: anonymous-bucket-listing
+        part: body
+        condition: and
+        words:
+          - "<ListAllMyBucketsResult"
+          - "http://s3.amazonaws.com/doc/2006-03-01/"
+
+      # Auth required -> S3-style XML error
+      - type: word
+        name: s3-error
+        part: body
+        condition: and
+        words:
+          - "<Error>"
+          - "<Code>"
+          - "<RequestId>"
+
+    extractors:
+      - type: regex
+        name: error-code
+        part: body
+        group: 1
+        regex:
+          - "<Code>([A-Za-z]+)</Code>"

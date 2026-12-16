@@ -1,0 +1,54 @@
+id: seaweedfs-admin-detect
+
+info:
+  name: SeaweedFS Admin UI - Detect
+  author: the29a
+  severity: info
+  description: |
+    Detects the SeaweedFS Admin UI (default port 23646), started by `weed admin`
+    or bundled by `weed mini`. The dashboard is an HTMX/Bootstrap page titled
+    "SeaweedFS Admin" and served from /static/*. Redirects are followed so the
+    template also matches when auth is enabled (-admin.password) and / redirects
+    to the login page, which shares the same <head>/<title>.
+    An Admin UI reachable without authentication is a management-plane exposure.
+  reference:
+    - https://github.com/seaweedfs/seaweedfs/wiki/Admin-UI
+  classification:
+    cpe: cpe:2.3:a:seaweedfs:seaweedfs:*:*:*:*:*:*:*:*
+  metadata:
+    max-request: 1
+    vendor: seaweedfs
+    product: seaweedfs
+    shodan-query: http.title:"SeaweedFS Admin"
+  tags: seaweedfs,admin,detect,tech,exposure
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+      - "https://{{Hostname}}"
+    host-redirects: true
+    max-redirects: 2
+    matchers-condition: or
+    matchers:
+      - type: word
+        name: admin-title
+        part: body
+        words:
+          - "<title>SeaweedFS Admin</title>"
+
+      - type: word
+        name: admin-assets
+        part: body
+        condition: and
+        words:
+          - "SeaweedFS Admin"
+          - "/static/js/admin.js"
+
+    extractors:
+      - type: regex
+        name: version
+        part: body
+        group: 1
+        regex:
+          - "SeaweedFS Admin v([0-9]+\\.[0-9]+)"

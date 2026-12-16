@@ -1,0 +1,67 @@
+id: seaweedfs-master-detect
+
+info:
+  name: SeaweedFS Master Server - Detect
+  author: the29a
+  severity: info
+  description: |
+    Detects a SeaweedFS Master server via its read-only cluster/dir status JSON
+    APIs and the master web UI. Default port 9333. All matched endpoints are
+    non-intrusive (no writes / no volume assignment).
+  reference:
+    - https://github.com/seaweedfs/seaweedfs/wiki/Master-Server-API
+  classification:
+    cpe: cpe:2.3:a:seaweedfs:seaweedfs:*:*:*:*:*:*:*:*
+  metadata:
+    max-request: 3
+    vendor: seaweedfs
+    product: seaweedfs
+    shodan-query: html:"SeaweedFS Master"
+  tags: seaweedfs,master,detect,tech
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/cluster/status"
+      - "{{BaseURL}}/dir/status"
+      - "{{BaseURL}}/"
+      - "https://{{Hostname}}/cluster/status"
+      - "https://{{Hostname}}/dir/status"
+      - "https://{{Hostname}}"
+    stop-at-first-match: true
+    matchers-condition: or
+    matchers:
+      # /cluster/status -> {"IsLeader":..,"Leader":"..","MaxVolumeId":..}
+      - type: word
+        name: cluster-status
+        part: body
+        condition: and
+        words:
+          - '"IsLeader"'
+          - '"Leader"'
+          - '"MaxVolumeId"'
+
+      # /dir/status -> {"Topology":{"DataCenters":[..],..},"Version":".."}
+      - type: word
+        name: dir-status
+        part: body
+        condition: and
+        words:
+          - '"Topology"'
+          - '"DataCenters"'
+          - '"Version"'
+
+      # master web UI at /
+      - type: word
+        name: master-ui
+        part: body
+        words:
+          - "<title>SeaweedFS Master</title>"
+
+    extractors:
+      - type: regex
+        name: version
+        part: body
+        group: 1
+        regex:
+          - '"Version":"(?:[0-9]+GB )?([0-9]+\.[0-9]+)'

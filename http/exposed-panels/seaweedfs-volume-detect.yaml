@@ -1,0 +1,54 @@
+id: seaweedfs-volume-detect
+
+info:
+  name: SeaweedFS Volume Server - Detect
+  author: the29a
+  severity: info
+  description: |
+    Detects a SeaweedFS Volume server via its /status JSON endpoint and the
+    volume status web UI. Default port 9340 (upstream default is often 8080).
+  reference:
+    - https://github.com/seaweedfs/seaweedfs/wiki/Volume-Server-API
+  classification:
+    cpe: cpe:2.3:a:seaweedfs:seaweedfs:*:*:*:*:*:*:*:*
+  metadata:
+    max-request: 2
+    vendor: seaweedfs
+    product: seaweedfs
+    shodan-query: html:"SeaweedFS Volume"
+  tags: seaweedfs,volume,detect,tech
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/status"
+      - "{{BaseURL}}/ui/index.html"
+      - "https://{{Hostname}}/status"
+      - "https://{{Hostname}}/ui/index.html"
+    stop-at-first-match: true
+    matchers-condition: or
+    matchers:
+      # /status -> {"Version":"..","Volumes":[..], ..}
+      - type: word
+        name: volume-status
+        part: body
+        condition: and
+        words:
+          - '"Volumes"'
+          - '"Version"'
+
+      # volume status web UI
+      - type: word
+        name: volume-ui
+        part: body
+        words:
+          - "<title>SeaweedFS Volume"
+
+    extractors:
+      - type: regex
+        name: version
+        part: body
+        group: 1
+        regex:
+          - '"Version":"(?:[0-9]+GB )?([0-9]+\.[0-9]+)'
+          - 'SeaweedFS Volume (?:[0-9]+GB )?([0-9]+\.[0-9]+)'
