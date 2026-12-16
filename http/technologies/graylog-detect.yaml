@@ -1,0 +1,63 @@
+id: graylog-detect
+
+info:
+  name: Graylog detection
+  author: the29a
+  severity: info
+  description: Graylog server detection
+  reference:
+    - https://go2docs.graylog.org/current/home.htm
+  metadata:
+    max-request: 1
+  tags: tech,discovery,graylog
+
+flow: http(1) && http(2)
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}"
+
+    matchers-condition: and
+    matchers:
+      - type: word
+        part: header
+        name: header
+        words:
+          - "X-Graylog-Node-Id"
+        internal: true
+      - type: word
+        part: body
+        name: title
+        words:
+          - "Graylog Web Interface"
+        internal: true
+
+    extractors:
+      - type: regex
+        name: inbody_title
+        group: 1
+        regex:
+          - '<title>(.*)<\/title>'
+        internal: true
+      - type: dsl
+        name: clean_title
+        dsl:
+          - "title"
+        internal: true
+
+  - method: GET
+    path:
+      - "{{BaseURL}}/api"
+
+    extractors:
+      - type: json
+        name: version
+        internal: true
+        json:
+          - ".version"
+      - type: dsl
+        name: graylog_version
+        internal: false
+        dsl:
+          - '"Graylog " + version'
