@@ -1,0 +1,40 @@
+id: 1c-web-publish
+
+info:
+  name: 1C Enterprise Web Publishing Detection
+  author: the29a
+  severity: info
+  description: "Detects a published 1C:Enterprise 8.x web interface (thin/web client) over HTTP(S). The 1C web module serves an HTML login page with characteristic markers: title/meta 1C:Enterprise, asset paths under e1csys/mngsrv, a manifest.json with sysver=, and no-cache headers. Verified against a live 1C web publish on Apache (platform 8.3.18.1208)."
+  reference:
+    - https://its.1c.ru/db/v8320doc#bookmark:adm:TI000000720
+  tags: 1c, web, publish, client, http, tech
+
+# A published 1C base is served under a per-base path (e.g. /InfoBase/).
+# Check the web root plus a set of common infobase names, and match on the
+# characteristic 1C markers in the HTML body.
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+      - "{{BaseURL}}/InfoBase/"
+      - "{{BaseURL}}/demo/"
+      - "{{BaseURL}}/base/"
+      - "{{BaseURL}}/1c/"
+      - "{{BaseURL}}/buh/"
+      - "{{BaseURL}}/erp/"
+      - "{{BaseURL}}/test/"
+    redirects: true
+    max-redirects: 3
+    matchers-condition: or
+    matchers:
+      - type: word
+        part: body
+        words:
+          - "1C:Enterprise"
+          - "1C Enterprise"
+          - "e1csys/mngsrv"
+          - "sysver="
+          - "var BASE ="
+          - 'application-name" content="1C:Enterprise'
+        condition: or
