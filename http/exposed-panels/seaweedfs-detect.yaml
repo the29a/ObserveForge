@@ -1,0 +1,66 @@
+id: seaweedfs-detect
+
+info:
+  name: SeaweedFS - Multi-Component Detect
+  author: the29a
+  severity: info
+  description: |
+    Convenience template that fingerprints the master, volume and filer
+    components in a single pass and reports which one answered (via the matched
+    matcher name). Handy when scanning a mixed host:port list. S3 (8333) and
+    WebDAV (7333) need different request shapes and have their own dedicated
+    templates (seaweedfs-s3-detect / seaweedfs-webdav-detect).
+  reference:
+    - https://github.com/seaweedfs/seaweedfs/wiki
+  classification:
+    cpe: cpe:2.3:a:seaweedfs:seaweedfs:*:*:*:*:*:*:*:*
+  metadata:
+    max-request: 4
+    vendor: seaweedfs
+    product: seaweedfs
+  tags: seaweedfs,detect,tech
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/cluster/status"
+      - "{{BaseURL}}/dir/status"
+      - "{{BaseURL}}/status"
+      - "{{BaseURL}}/"
+      - "https://{{Hostname}}/cluster/status"
+      - "https://{{Hostname}}/dir/status"
+      - "https://{{Hostname}}/status"
+      - "https://{{Hostname}}"
+    stop-at-first-match: true
+    matchers-condition: or
+    matchers:
+      - type: word
+        name: master
+        part: body
+        condition: or
+        words:
+          - '"MaxVolumeId"'
+          - '"DataCenters"'
+          - "<title>SeaweedFS Master</title>"
+
+      - type: word
+        name: volume
+        part: body
+        condition: or
+        words:
+          - '"Volumes"'
+          - "<title>SeaweedFS Volume"
+
+      - type: word
+        name: filer
+        part: body
+        words:
+          - "<title>SeaweedFS Filer</title>"
+
+    extractors:
+      - type: regex
+        name: version
+        part: body
+        group: 1
+        regex:
+          - '"Version":"(?:[0-9]+GB )?([0-9]+\.[0-9]+)'

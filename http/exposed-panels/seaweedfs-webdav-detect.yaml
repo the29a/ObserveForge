@@ -1,0 +1,52 @@
+id: seaweedfs-webdav-detect
+
+info:
+  name: SeaweedFS WebDAV - Detect
+  author: the29a
+  severity: info
+  description: |
+    Detects the WebDAV interface exposed by SeaweedFS (default port 7333).
+    SeaweedFS implements WebDAV with golang.org/x/net/webdav, whose OPTIONS
+    response advertises DAV compliance headers (DAV: 1, 2 / MS-Author-Via) and
+    WebDAV verbs in Allow. This confirms a WebDAV gateway; since the same handler
+    is used by other Go projects, attribute to SeaweedFS via the default port and
+    correlation with the other SeaweedFS component templates. SeaweedFS WebDAV
+    ships with no built-in auth, so an open port typically means anonymous access.
+  reference:
+    - https://github.com/seaweedfs/seaweedfs/wiki/WebDAV
+  metadata:
+    max-request: 1
+    vendor: seaweedfs
+    product: seaweedfs
+  tags: seaweedfs,webdav,detect,tech,exposure
+
+http:
+  - method: OPTIONS
+    path:
+      - "{{BaseURL}}/"
+      - "https://{{Hostname}}"
+    matchers-condition: and
+    matchers:
+      # DAV compliance advertised by the x/net/webdav handler
+      - type: word
+        part: header
+        case-insensitive: true
+        condition: or
+        words:
+          - "dav: 1"
+          - "ms-author-via"
+
+      # WebDAV verbs present in the Allow header
+      - type: word
+        part: header
+        case-insensitive: true
+        condition: or
+        words:
+          - "propfind"
+          - "proppatch"
+          - "mkcol"
+
+    extractors:
+      - type: kval
+        kval:
+          - Allow

@@ -1,0 +1,48 @@
+id: seaweedfs-filer-detect
+
+info:
+  name: SeaweedFS Filer - Detect
+  author: the29a
+  severity: info
+  description: |
+    Detects a SeaweedFS Filer via its web UI (default) and, as a fallback,
+    its JSON directory-listing API (when the UI is disabled). Default port 8888.
+    Note: an exposed Filer often allows anonymous directory browsing.
+  reference:
+    - https://github.com/seaweedfs/seaweedfs/wiki/Filer-Server-API
+  classification:
+    cpe: cpe:2.3:a:seaweedfs:seaweedfs:*:*:*:*:*:*:*:*
+  metadata:
+    max-request: 2
+    vendor: seaweedfs
+    product: seaweedfs
+  tags: seaweedfs,filer,detect,tech,exposure
+
+http:
+  # 1) Default web UI at /
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+      - "https://{{Hostname}}"
+    matchers:
+      - type: word
+        name: filer-ui
+        part: body
+        words:
+          - "<title>SeaweedFS Filer</title>"
+
+  # 2) JSON directory listing fallback (UI disabled)
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+      - "https://{{Hostname}}"
+    headers:
+      Accept: application/json
+    matchers:
+      - type: word
+        name: filer-json
+        part: body
+        condition: and
+        words:
+          - '"Path"'
+          - '"Entries"'
