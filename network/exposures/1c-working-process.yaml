@@ -1,0 +1,22 @@
+id: 1c-working-process
+
+info:
+  name: 1C Enterprise Working Process Detection
+  author: the29a
+  severity: info
+  description: Detects a 1C:Enterprise 8.x cluster working process (rphost, first worker on port 1560). Unlike the manager ports it does not reply to an empty connect, so detection is by the port being open (connection established, empty reply), matching the RAS-style behavior.
+  reference:
+    - https://its.1c.ru/db/v8320doc#bookmark:adm:TI000000720
+  tags: 1c, cluster, working-process, rphost, tcp, tech
+
+tcp:
+  - inputs:
+      - data: ""
+    host:
+      - "{{Hostname}}"
+    port: 1560
+    read-size: 1024
+    matchers:
+      - type: dsl
+        dsl:
+          - "raw == ''"
