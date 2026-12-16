@@ -1,0 +1,84 @@
+id: portainer-panel-detect
+
+info:
+  name: Portainer Login Panel - Detect
+  author: the29a
+  severity: info
+  description: |
+    Portainer container management UI is exposed and its login panel is
+    reachable. Portainer manages Docker and Kubernetes hosts, so an exposed
+    instance is a high-value target for credential attacks and, if the
+    Docker socket is bound, for full host takeover.
+  impact: |
+    An attacker can enumerate the Portainer version, attempt default or
+    weak credentials, and on success gain control over all managed
+    containers, images, volumes and secrets on the connected endpoints.
+  remediation: |
+    Restrict access to the Portainer UI to trusted networks or place it
+    behind a VPN/SSO proxy, disable the default admin account, enforce
+    strong credentials and keep Portainer updated.
+  reference:
+    - https://github.com/portainer/portainer
+    - https://docs.portainer.io/admin/settings
+  classification:
+    cpe: cpe:2.3:a:portainer:portainer:*:*:*:*:*:*:*:*
+    cwe-id: CWE-284
+  metadata:
+    max-request: 2
+    vendor: portainer
+    product: portainer
+  tags: detect,portainer,panel,http
+
+flow: http(1) && http(2)
+
+http:
+  - method: GET
+    name: portainer_detect
+    path:
+      - "{{BaseURL}}"
+      - "https://{{Hostname}}"
+      - "{{BaseURL}}/#!/auth"
+      - "https://{{Hostname}}/#!/auth"
+
+    stop-at-first-match: true
+    host-redirects: true
+    max-redirects: 2
+
+    matchers-condition: and
+    matchers:
+      - type: word
+        part: body
+        words:
+          - "<title>Portainer"
+          - 'ng-app="portainer'
+          - 'content="Portainer'
+          - 'alt="Portainer'
+          - "portainer.auth"
+        condition: or
+        internal: true
+
+      - type: status
+        status:
+          - 200
+        internal: true
+  - method: GET
+    name: portainer_version
+    path:
+      - "{{BaseURL}}/api/status"
+      - "https://{{Hostname}}/api/status"
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+      - type: regex
+        part: body
+        regex:
+          - '(?i)"version"\s*:\s*"?v?\d+\.\d+\.\d+"?'
+    extractors:
+      - type: regex
+        name: version
+        part: body
+        regex:
+          - '(?i)"version"\s*:\s*"?v?([0-9]+\.[0-9]+\.[0-9]+)'
+        group: 1
