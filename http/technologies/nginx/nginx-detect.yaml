@@ -1,0 +1,46 @@
+id: nginx-detect
+
+info:
+  name: Nginx version detect
+  author: the29a
+  severity: info
+  description: Some nginx servers have the version on the response header. Useful when you need to find specific CVEs on your targets.
+  metadata:
+    max-request: 1
+  tags: tech,nginx,discovery
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}"
+
+    matchers-condition: and
+    matchers:
+      - type: regex
+        part: header
+        regex:
+          - "nginx/[0-9.]+"
+
+      - type: status
+        status:
+          - 200
+
+    extractors:
+      - type: regex
+        name: nginx_version
+        internal: true
+        part: header
+        regex:
+          - "nginx/[0-9.]+"
+
+      - type: regex
+        name: http_version
+        internal: true
+        part: header
+        regex:
+          - "^HTTP/[0-9.]+"
+
+      - type: dsl
+        name: versions
+        dsl:
+          - 'nginx_version + ", " + http_version'
