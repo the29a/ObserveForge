@@ -1,0 +1,27 @@
+id: 1c-ras
+
+info:
+  name: 1C Enterprise Remote Administration Server (RAS) Detection
+  author: the29a
+  severity: info
+  description: Detects the 1C:Enterprise 8.x Remote Administration Server (RAS, default port 1545), an external control point for the cluster. RAS is the administrative management interface exposed over TCP; an open RAS port without access restrictions is a valuable finding (cluster/infobase structure, session and user enumeration). RAS does not answer an empty connect, so detection is by the fact the port is open (connection established, empty reply).
+  reference:
+    - https://its.1c.ru/db/v8320doc#bookmark:adm:TI000000720
+  tags: 1c, ras, admin, server, tcp, tech
+
+# RAS (1545) is part of the same 1C platform but, unlike the cluster ports, it
+# does NOT reply to an empty connect - the connection is established and then
+# idles. Nuclei has no tcp_connect DSL variable, so we detect the open port via
+# an empty raw reply (dsl matcher, no part key - part is invalid for dsl).
+
+tcp:
+  - inputs:
+      - data: ""
+    host:
+      - "{{Hostname}}"
+    port: 1545
+    read-size: 1024
+    matchers:
+      - type: dsl
+        dsl:
+          - "raw == ''"
