@@ -1,0 +1,74 @@
+id: angie-detect
+
+info:
+  name: Angie Detect
+  author: the29a
+  severity: info
+  metadata:
+    max-requests: 2
+  tags: angie,discovery
+
+flow: http(1) || http(2)
+
+http:
+  # 1) Обычный GET — Server-заголовок, если отдаётся
+  - method: GET
+    path:
+      - "{{BaseURL}}"
+
+    matchers-condition: and
+    matchers:
+      - type: regex
+        part: header
+        name: header
+        regex:
+          - "(?i)Server:\\s*Angie/[\\d.]+"
+
+    extractors:
+      - type: regex
+        part: header
+        name: server
+        internal: true
+        group: 1
+        regex:
+          - "(?i)Server:\\s*(Angie)/[\\d.]+"
+      - type: regex
+        part: header
+        name: version
+        group: 1
+        regex:
+          - "(?i)Server:\\s*Angie/([\\d.]+)"
+
+  # 2) Кривой метод — Angie отдаёт 400, в теле страницы Angie/<version>
+  - raw:
+      - |
+        'FOO-BAR' / HTTP/1.1
+        Host: {{Hostname}}
+
+    unsafe: true
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 400
+      - type: regex
+        part: body
+        name: body
+        regex:
+          - "Angie/[\\d.]+"
+
+    extractors:
+      - type: regex
+        part: body
+        name: server
+        internal: true
+        group: 1
+        regex:
+          - "(Angie)/[\\d.]+"
+      - type: regex
+        part: body
+        name: version
+        group: 1
+        regex:
+          - "Angie/([\\d.]+)"
