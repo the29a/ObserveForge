@@ -1,0 +1,68 @@
+id: pjl-detection
+
+info:
+  name: Unauthorized PJL Printer Access
+  author: the29a
+  severity: info
+  description: |
+    Unauthorized access to printers allows attackers to print, eavesdrop sensitive documents.
+  impact: |
+    Attackers can gain access to sensitive printed documents, manipulate print jobs, and potentially compromise printer security
+  remediation: |
+    Implement proper network segmentation, disable unnecessary printer services, and ensure printers are not directly accessible from untrusted networks.
+  reference:
+    - https://en.wikipedia.org/wiki/Printer_Job_Language
+  metadata:
+    max-request: 1
+    default-ports:
+      - 9100
+      - 9101
+      - 9102
+      - 9103
+  tags: network,iot,printer,misconfig,tcp,pjl,vuln
+
+flow: tcp(1) && tcp(2)
+
+tcp:
+  - inputs:
+      - data: "@PJL ECHO PING\r\n"
+
+    host:
+      - "{{Hostname}}"
+    read-size: 1024
+
+    matchers:
+      - type: word
+        words:
+          - "PING"
+        part: body
+        internal: true
+
+  - inputs:
+      - data: "@PJL INFO ID\r\n"
+
+    host:
+      - "{{Hostname}}"
+    read-size: 1024
+
+    matchers:
+      - type: regex
+        name: info_id
+        regex:
+          - ".{3,}"
+        part: body
+
+    extractors:
+      - type: regex
+        name: info_id
+        group: 1
+        regex:
+          - '"([^"]+)"'
+        part: body
+
+      - type: regex
+        name: info_id_raw
+        group: 1
+        regex:
+          - '^([^\r\n"]{3,})'
+        part: body
