@@ -4,12 +4,15 @@ info:
   name: Nginx version detect
   author: the29a
   severity: info
-  description: Some nginx servers have the version on the response header. Useful when you need to find specific CVEs on your targets.
+  description: Detects nginx and extracts the version banner either from the Server header on a normal GET, or from the error-page body on a malformed HTTP request. Useful when you need to find specific CVEs on your targets.
   metadata:
-    max-request: 1
+    max-request: 2
   tags: tech,nginx,discovery
 
+flow: http(1) || http(2)
+
 http:
+  # 1) Обычный GET — версия в Server-заголовке + HTTP-версия из статус-строки
   - method: GET
     path:
       - "{{BaseURL}}"
@@ -20,7 +23,6 @@ http:
         part: header
         regex:
           - "nginx/[0-9.]+"
-
       - type: status
         status:
           - 200
@@ -28,19 +30,61 @@ http:
     extractors:
       - type: regex
         name: nginx_version
-        internal: true
         part: header
+        internal: true
         regex:
           - "nginx/[0-9.]+"
-
       - type: regex
         name: http_version
-        internal: true
         part: header
+        internal: true
         regex:
           - "^HTTP/[0-9.]+"
-
       - type: dsl
-        name: versions
+        name: banner
         dsl:
           - 'nginx_version + ", " + http_version'
+
+  # 2) Некорректный запрос — версия в теле страницы 400/505 + HTTP-версия
+  - raw:
+      - |
+        GET / HTTP/9.9
+        Host: {{Hostname}}
+
+    unsafe: true
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 400
+          - 505
+      - type: regex
+        part: body
+        name: body
+        regex:
+          - "nginx/[\\d.]+"
+
+    extractors:
+      - type: regex
+        name: server
+        part: body
+        internal: true
+        regex:
+          - "(nginx)/[\\d.]+"
+      - type: regex
+        name: version
+        part: body
+        internal: true
+        regex:
+          - "nginx/([\\d.]+)"
+      - type: regex
+        name: http_version
+        part: header
+        internal: true
+        regex:
+          - "^HTTP/[0-9.]+"
+      - type: dsl
+        name: banner
+        dsl:
+          - 'server + "/" + version + ", " + http_version'
