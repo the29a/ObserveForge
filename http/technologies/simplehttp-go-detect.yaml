@@ -1,0 +1,45 @@
+id: simplehttp-go-detect
+
+info:
+  name: Golang net/http Server Detection
+  author: the29a
+  severity: info
+  description: Detects standard Golang net/http server via its default 404 Not Found response signature (similar to nmap FourOhFourRequest).
+  reference:
+    - https://github.com/snwfdhmp/simplehttp
+  tags: tech,golang,http,fingerprint
+
+http:
+  - raw:
+      - |
+        GET /nice%20ports%2C/Tri%6Eity.txt%2ebak HTTP/1.1
+        Host: {{Hostname}}
+        Connection: close
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 404
+
+      - type: word
+        part: header
+        words:
+          - "Content-Type: text/plain; charset=utf-8"
+          - "X-Content-Type-Options: nosniff"
+        condition: and
+
+      - type: regex
+        part: body
+        regex:
+          - "^404 page not found\\n$"
+
+      # Опционально: отсекаем случаи, когда ответ сгенерировал сам Nginx/Apache/Cloudflare,
+      # а не проксируемый за ним Go-бэкенд
+      - type: word
+        part: header
+        words:
+          - "Server: nginx"
+          - "Server: Apache"
+          - "Server: cloudflare"
+        negative: true

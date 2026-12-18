@@ -1,0 +1,30 @@
+id: simplehttp-python-detect
+
+info:
+  name: SimpleHTTP/Python Web server
+  author: the29a
+  severity: info
+  description: SimpleHTTP/Python Web server
+  reference:
+    - https://docs.python.org/3/library/http.server.html
+  metadata:
+    max-request: 1
+
+http:
+  - method: HEAD
+    path:
+      - "{{BaseURL}}"
+
+    matchers-condition: and
+    matchers:
+      - type: regex
+        name: header
+        part: header
+        regex:
+          - SimpleHTTP+
+
+    extractors:
+      - type: kval
+        part: header
+        kval:
+          - Server
