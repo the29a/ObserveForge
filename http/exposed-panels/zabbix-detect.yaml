@@ -1,0 +1,84 @@
+id: zabbix-detect
+
+info:
+  name: Zabbix Detect
+  author: the29a
+  severity: info
+  description: |
+    Zabbix is an open-source monitoring platform for networks, servers, virtual machines, and cloud services. It collects metrics via SNMP, IPMI, JMX, and custom agents, then stores the data in a relational database and provides alerting, visualization, and reporting through a web-based frontend.
+  reference:
+    - https://www.zabbix.com/documentation/current/en/
+    - https://github.com/zabbix/zabbix
+  classification:
+    cpe: cpe:2.3:a:zabbix:zabbix:*:*:*:*:*:*:*:*
+  metadata:
+    vendor: zabbix
+    product: zabbix
+    shodan-query:
+      - http.title:"Zabbix"
+    fofa-query:
+      - title="Zabbix"
+  tags: zabbix,detect,http
+
+flow: http(2) || http(1)
+
+http:
+  - id: detect_service
+    raw:
+      - |
+        GET / HTTP/1.1
+        Host: {{Hostname}}
+
+    matchers:
+      - type: status
+        name: detect_status
+        internal: true
+        status:
+          - 200
+      - type: regex
+        part: header
+        name: zbx_cookie
+        regex:
+          - "zbx_session"
+        internal: true
+      - type: regex
+        part: body
+        name: zbx_body
+        regex:
+          - "Zabbix"
+        internal: false
+    matchers-condition: and
+
+  - id: detect_version
+    raw:
+      - |
+        POST /api_jsonrpc.php HTTP/1.1
+        Host: {{Hostname}}
+        Content-Type: application/json-rpc
+
+        {"jsonrpc":"2.0","method":"apiinfo.version","params":{},"id":1}
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        name: api_status
+        status:
+          - 200
+      - type: word
+        name: api_response
+        part: body
+        words:
+          - '"jsonrpc":"2.0"'
+          - '"result":"'
+        condition: and
+        internal: true
+
+    extractors:
+      - type: json
+        name: version
+        json:
+          - ".result"
+        internal: true
+      - type: dsl
+        dsl:
+          - '"Zabbix, " + version'
