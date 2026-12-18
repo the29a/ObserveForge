@@ -20,41 +20,16 @@ info:
       - title="Zabbix"
   tags: zabbix,detect,http
 
-flow: http(2) || http(1)
+flow: http(1) || http(2)
 
 http:
-  - id: detect_service
-    raw:
-      - |
-        GET / HTTP/1.1
-        Host: {{Hostname}}
-
-    matchers:
-      - type: status
-        name: detect_status
-        internal: true
-        status:
-          - 200
-      - type: regex
-        part: header
-        name: zbx_cookie
-        regex:
-          - "zbx_session"
-        internal: true
-      - type: regex
-        part: body
-        name: zbx_body
-        regex:
-          - "Zabbix"
-        internal: false
-    matchers-condition: and
-
   - id: detect_version
     raw:
       - |
         POST /api_jsonrpc.php HTTP/1.1
         Host: {{Hostname}}
         Content-Type: application/json-rpc
+        Cookie: zbx_session=
 
         {"jsonrpc":"2.0","method":"apiinfo.version","params":{},"id":1}
 
@@ -82,3 +57,30 @@ http:
       - type: dsl
         dsl:
           - '"Zabbix, " + version'
+
+  - id: detect_service
+    raw:
+      - |
+        GET / HTTP/1.1
+        Host: {{Hostname}}
+        Connection: close
+
+    matchers:
+      - type: status
+        name: detect_status
+        internal: true
+        status:
+          - 200
+      - type: regex
+        part: header
+        name: zbx_cookie
+        regex:
+          - "zbx_session"
+        internal: true
+      - type: regex
+        part: body
+        name: zbx_body
+        regex:
+          - "Zabbix"
+        internal: false
+    matchers-condition: and
