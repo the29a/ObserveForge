@@ -1,0 +1,41 @@
+id: tasmota-detect
+
+info:
+  name: Tasmota - Detect
+  author: the29a
+  severity: info
+  description: |
+    Alternative firmware for ESP8266 and ESP32 based devices.
+  reference:
+    - https://github.com/arendst/Tasmota
+  metadata:
+    verified: true
+    max-request: 1
+    vendor: tasmota
+    product: tasmota
+    shodan-query: 'http.title:"Tastmota"'
+  tags: tasmotatech,iot,home-automation,detect
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/login"
+
+    matchers-condition: and
+    matchers:
+      - type: word
+        part: header
+        words:
+          - "Server: Tasmota"
+
+      - type: status
+        status:
+          - 404
+
+    extractors:
+      - type: regex
+        name: tasmota_version
+        part: header
+        group: 1
+        regex:
+          - '(?i)Server:\s*Tasmota\/([0-9.]+)\s*\(([^)]+)\)'
