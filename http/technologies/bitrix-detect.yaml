@@ -1,0 +1,44 @@
+id: bitrix-detect
+
+info:
+  name: Bitrix CMS Detection
+  author: the29a
+  severity: info
+  description: |
+    This template detects web pages powered by the Bitrix CMS by identifying unique strings and headers associated with Bitrix.
+  reference:
+    - https://dev.1c-bitrix.ru/docs/
+    - https://docs.1c-bitrix.ru/
+  classification:
+    cpe: cpe:2.3:a:bitrix24:bitrix_site_manager:*:*:*:*:*:*:*:*
+  metadata:
+    vendor: bitrix24
+    product: bitrix_site_manager
+  tags: detect,bitrix,http
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}"
+
+    redirects: true
+    matchers-condition: or
+    matchers:
+      - type: xpath
+        part: body
+        xpath:
+          - "/html/head/title[contains(text(), 'Bitrix')]"
+      - type: word
+        part: header
+        words:
+          - "X-Powered-Cms: Bitrix"
+          - "X-Powered-CMS: Bitrix"
+          - "X-Bitrix-Ajax-Status"
+      - type: word
+        part: header
+        words:
+          - "Set-Cookie: BITRIX_SM_kernel"
+      - type: word
+        part: header
+        words:
+          - "X-Bitrix"
