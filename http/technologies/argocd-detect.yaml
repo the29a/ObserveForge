@@ -1,0 +1,95 @@
+id: argocd-login
+
+info:
+  name: Argo CD Login Panel
+  author: the29a
+  severity: info
+  description: |
+     ArgoCD was detected - A declarative, GitOps continuous delivery tool for Kubernetes.
+  reference:
+    - https://argoproj.github.io/cd/
+  classification:
+    cwe-id: CWE-200
+    cpe: cpe:2.3:a:argoproj:argo_cd:*:*:*:*:*:*:*:*
+  metadata:
+    max-request: 2
+    shodan-query: http.title:"Argo CD"
+    product: argo_cd
+    vendor: argoproj
+  tags: panel,argocd,login,kubernetes,discovery
+
+flow: http(1) || http(2) # ; http(3)
+# uncomment http(3), if need swagger detection
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+      - "{{BaseURL}}/api/version"
+
+    redirects: true
+    max-redirects: 1
+    extractors:
+      - type: xpath
+        part: body
+        name: get_title
+        internal: true
+        xpath:
+          - "/html/head/title[contains(text(), 'Argo CD')]"
+    
+      - type: json 
+        part: body
+        name: version
+        internal: true
+        json:
+          - '.Version'
+
+      - type: dsl
+        # name: banner
+        dsl:
+          - 'get_title + ", " + version'
+
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+
+    redirects: true
+    max-redirects: 1
+    matchers:
+      - type: status
+        name: status
+        internal: true
+        status:
+          - 200
+
+      - type: xpath
+        part: body
+        name: get_title
+        internal: false
+        xpath:
+          - "/html/head/title[contains(text(), 'Argo CD')]"
+
+      - type: xpath
+        part: body
+        name: get_gh_link
+        internal: false
+        xpath:
+          - "/html/head/title[contains(text(), 'argoproj.github.io')]"
+    matchers-condition: or
+
+  - method: GET
+    path:
+      - "{{BaseURL}}/swagger.json"
+
+    redirects: true
+    max-redirects: 1
+    extractors: 
+      - type: json
+        name: swagger
+        internal: true
+        json:
+          - '.swagger'
+      - type: dsl
+        name: swagger_ver
+        dsl:
+          - '"Swagger:" + " " + swagger'
