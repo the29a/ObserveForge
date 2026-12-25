@@ -1,0 +1,57 @@
+id: superset-detect
+
+info:
+  name: Superset Detection
+  author: the29a
+  severity: info
+  description: |
+    Detects an Apache Superset instance (default port 8088) by its page title and version.
+  classification:
+    cpe: cpe:2.3:a:apache:superset:*:*:*:*:*:*:*:*
+  reference: https://superset.apache.org/user-docs/intro/
+  metadata:
+    vendor: apache
+    product: superset
+    max-request: 5
+  tags: superset,bi,detect,discovery
+
+flow: http(1) || http(2)
+
+http:
+  - method: GET
+    redirects: true
+    max-redirects: 1
+    path:
+      - "{{BaseURL}}"
+      - "{{BaseURL}}/login"
+
+    extractors:
+      - type: xpath
+        name: raw_json
+        attribute: data-bootstrap
+        internal: true
+        xpath:
+          - "//div[@id='app']"
+      - type: dsl
+        name: version
+        internal: true
+        dsl:
+          - 'trim_space(index(split(index(split(raw_json, ''version_string''), 1), ''"''), 2))'
+      - type: dsl
+        dsl:
+          - '"Superset, " + version'
+
+  - method: GET
+    path:
+      - "{{BaseURL}}"
+      - "{{BaseURL}}/login"
+
+    stop-at-first-match: false
+    matchers-condition: or
+    matchers:
+      - type: regex
+        # name: detect_superset
+        internal: false
+        regex:
+          - "[Ss]uperset"
+        part: body
