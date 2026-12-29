@@ -1,0 +1,28 @@
+id: wled-detection
+
+info:
+  name: Wled Detection
+  author: the29a
+  severity: info
+  description: |
+    Alternative firmware for ESP8266 and ESP32 based devices for control WS2812B and many more types of digital RGB LEDs with an ESP32 over WiFi.
+  reference:
+    - https://github.com/wled/WLED/
+    - https://kno.wled.ge/
+  metadata:
+    max-request: 1
+    vendor: wled
+    product: wled
+  tags: tech,wled,discovery,iot,home-automation,detect
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/json/info"
+
+    extractors:
+      - type: json
+        part: body
+        name: wled_version
+        json:
+          - ".ver"
