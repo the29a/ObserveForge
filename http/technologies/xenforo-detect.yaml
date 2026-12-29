@@ -1,0 +1,38 @@
+id: xenforo-detect
+
+info:
+  name: XenForo Forum Detection
+  author: the29a
+  severity: info
+  classification:
+    cpe: cpe:2.3:a:xenforo:xenforo:*:*:*:*:*:*:*:*
+  reference:
+    - https://github.com/xenforo-ltd
+    - https://docs.xenforo.com/
+  metadata:
+    max-request: 1
+    vendor: xenforo
+    product: xenforo
+    shodan-query: http.title:"XenForo"
+  tags: tech,xenforo,discovery
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+      - "{{BaseURL}}/forums/"
+
+    stop-at-first-match: true
+    matchers-condition: and
+    matchers:
+      - type: word
+        name: xf-root-tag
+        part: body
+        words:
+          - '<html id="XF"'
+          - 'data-xf="'
+          - 'data-cookie-prefix="xf_"'
+        condition: and
+      - type: status
+        status:
+          - 200
