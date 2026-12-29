@@ -1,0 +1,87 @@
+id: adminer-panel
+
+info:
+  name: Adminer - Detect panel and Extract Version
+  author: the29a
+  severity: info
+  description: An Adminer login panel was detected.
+  reference:
+    - https://www.adminer.org/
+    - https://github.com/vrana/adminer
+  classification:
+    cpe: cpe:2.3:a:adminer:adminer:*:*:*:*:*:*:*:*
+  metadata:
+    verified: true
+    max-request: 8
+    vendor: adminer
+    product: adminer
+    shodan-query:
+      - title:"Login - Adminer"
+      - cpe:"cpe:2.3:a:adminer:adminer"
+      - http.title:"login - adminer"
+    fofa-query:
+      - title="login - adminer"
+      - app="adminer" && body="4.7.8"
+    hunter-query: app.name="adminer"&&web.body="4.7.8"
+    google-query: intitle:"login - adminer"
+  tags: tech,adminer,detect,db,http
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+      - "{{BaseURL}}/adminer/"
+      - "{{BaseURL}}/adminer.php"
+      - "{{BaseURL}}/adminer/index.php"
+      - "{{BaseURL}}/adminer/adminer.php"
+      - "{{BaseURL}}/db/adminer/"
+      - "{{BaseURL}}/db/adminer.php"
+      - "{{BaseURL}}/tools/adminer.php"
+
+    redirects: true
+    max-redirects: 2
+    stop-at-first-match: true
+
+    matchers-condition: or
+    matchers:
+      - type: word
+        part: body
+        # name: body_title
+        internal: false
+        words:
+          - "<title>Login - Adminer</title>"
+      - type: word
+        part: body
+        # name: body_name
+        internal: false
+        case-insensitive: false
+        words:
+          - "Adminer"
+      - type: xpath
+        part: body
+        # name: body_login_form
+        internal: false
+        xpath:
+          - "/html/body/div[2]/form/table/tbody"
+
+    extractors:
+      - type: regex
+        name: version_body
+        part: body
+        internal: true
+        group: 1
+        regex:
+          - 'version=([0-9]+(?:\.[0-9]+)+(?:\+[0-9a-f]+)?)'
+
+      - type: xpath
+        part: body
+        internal: true
+        name: version_xpath
+        xpath: 
+          - "/html/body/div[3]/div/h1/span/text()"
+      
+      - type: dsl
+        internal: false
+        dsl:
+          - '"Adminer, " + version_body'   # "Adminer, 6.3.4+9b21a14c"
+        #  - '"Adminer, " + version_xpath' # "Adminer, 6.3.4"
